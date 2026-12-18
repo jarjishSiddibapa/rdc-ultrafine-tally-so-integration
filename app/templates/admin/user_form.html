@@ -42,7 +42,7 @@
   </div>
   {% endif %}
   <div class="actions">
-    <button class="btn btn-primary" type="submit">{{ 'Save changes' if target else 'Create user' }}</button>
+    <button class="btn btn-primary" type="submit" data-busy="Saving">{{ 'Save changes' if target else 'Create user' }}</button>
     <a class="btn btn-quiet" href="/admin/users">Cancel</a>
   </div>
 </form>

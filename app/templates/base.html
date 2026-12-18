@@ -12,7 +12,8 @@
   <link rel="preload" href="/static/fonts/wix-madefor-display.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/static/css/app.css?v=32">
   <link rel="stylesheet" href="/static/css/motion.css?v=3">
-  <link rel="stylesheet" href="/static/css/receipt.css?v=5">
+  <link rel="stylesheet" href="/static/css/receipt.css?v=6">
+  <link rel="stylesheet" href="/static/css/craft.css?v=1">
 </head>
 <body>
 {% from "_macros.html" import icon, initials with context %}
@@ -106,13 +107,15 @@
   <form method="dialog">
     <h2 id="confirm-title">Are you sure?</h2>
     <p data-msg></p>
+    <p class="hold-note" data-hold-note hidden>Press and hold the red button until it fills.</p>
     <div class="actions">
       <button class="btn btn-danger" type="button" data-ok>Confirm</button>
       <button class="btn" type="button" data-close-dialog>Keep it</button>
     </div>
   </form>
 </dialog>
-<script src="/static/js/app.js?v=17" defer></script>
+<script src="/static/js/app.js?v=18" defer></script>
+<script src="/static/js/craft.js?v=1" defer></script>
 <script src="/static/js/motion.js?v=2" defer></script>
 </body>
 </html>

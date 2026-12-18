@@ -66,7 +66,7 @@
             <select id="f-party_id" name="party_id" required {% if errors.get('party_id') %}aria-invalid="true" aria-describedby="e-party_id"{% endif %}>
               <option value="">Choose a customer</option>
               {% for p in parties %}
-              <option value="{{ p.id }}" data-term="{{ p.default_payment_term or '' }}"
+              <option value="{{ p.id }}" data-term="{{ p.default_payment_term or '' }}" data-gstin="{{ p.gstin or '' }}"
                       data-addresses='{{ party_addresses[p.id]|tojson }}'
                       {% if form.party_id == p.id|string %}selected{% endif %}>{{ p.name }}</option>
               {% endfor %}
@@ -97,7 +97,7 @@
               <label data-for="item" for="item-{{ loop.index0 }}">Item name (as per PO)</label>
               <select data-for="item" id="item-{{ loop.index0 }}" name="item_id" {% if err %}aria-invalid="true"{% endif %}>
                 <option value="">Choose an item</option>
-                {% for it in items %}<option value="{{ it.id }}" data-gst="{{ it.gst_rate.normalize() }}" data-unit="{{ it.unit }}" data-name="{{ it.name }}" {% if ln.item_id == it.id %}selected{% endif %}>{{ it.name }} · {{ it.unit }} · {{ it.gst_rate.normalize() }}% GST</option>{% endfor %}
+                {% for it in items %}<option value="{{ it.id }}" data-gst="{{ it.gst_rate.normalize() }}" data-unit="{{ it.unit }}" data-name="{{ it.name }}" data-hsn="{{ it.hsn_code or '' }}" {% if ln.item_id == it.id %}selected{% endif %}>{{ it.name }} · {{ it.unit }} · {{ it.gst_rate.normalize() }}% GST</option>{% endfor %}
               </select>
               {% if err %}<span class="error">{{ err }}</span>{% endif %}
             </div>
@@ -152,8 +152,8 @@
         <p class="small muted mt-m">A live preview. The saved order uses the server's calculation.</p>
       </section>
       <div class="sticky-actions">
-        <button class="btn btn-primary btn-block" type="submit" name="action" value="submit">{{ icon('send') }}Submit for approval</button>
-        <button class="btn btn-block" type="submit" name="action" value="save">Save as draft</button>
+        <button class="btn btn-primary btn-block" type="submit" name="action" value="submit" data-busy="Submitting">{{ icon('send') }}Submit for approval</button>
+        <button class="btn btn-block" type="submit" name="action" value="save" data-busy="Saving">Save as draft</button>
         <a class="btn btn-quiet btn-block" href="{{ '/orders/' ~ order.id if order else '/orders' }}">Cancel</a>
       </div>
     </aside>
@@ -165,7 +165,7 @@
         <label data-for="item">Item name (as per PO)</label>
         <select data-for="item" name="item_id">
           <option value="">Choose an item</option>
-          {% for it in items %}<option value="{{ it.id }}" data-gst="{{ it.gst_rate.normalize() }}" data-unit="{{ it.unit }}" data-name="{{ it.name }}">{{ it.name }} · {{ it.unit }} · {{ it.gst_rate.normalize() }}% GST</option>{% endfor %}
+          {% for it in items %}<option value="{{ it.id }}" data-gst="{{ it.gst_rate.normalize() }}" data-unit="{{ it.unit }}" data-name="{{ it.name }}" data-hsn="{{ it.hsn_code or '' }}">{{ it.name }} · {{ it.unit }} · {{ it.gst_rate.normalize() }}% GST</option>{% endfor %}
         </select>
       </div>
       <div class="field"><label data-for="qty">Quantity (<span class="uom">unit</span>)</label><input data-for="qty" name="quantity" type="text" inputmode="decimal" autocomplete="off"></div>

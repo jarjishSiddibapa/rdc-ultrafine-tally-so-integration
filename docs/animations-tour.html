@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ultrafine Sales Orders: what moves, and where</title>
+<style>
+  :root { --paper:#f4f8f4; --surface:#fff; --ink:#0d1a0e; --soft:#566358; --line:#d8e4d8; --green:#089604; --edge:#05640a; --red:#b3261e; --amber:#9a6b12; --mono:ui-monospace,Consolas,monospace; }
+  @media (prefers-color-scheme: dark) { :root { --paper:#0d150e; --surface:#162017; --ink:#e8f0e8; --soft:#9fb0a1; --line:#2b3a2d; --green:#3cc436; --edge:#1f7d1c; --red:#ff8a80; --amber:#e0b256; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:15px/1.5 "Segoe UI",system-ui,sans-serif; }
+  header { padding:22px 24px 6px; max-width:1080px; margin:auto; }
+  h1 { margin:0; font-size:24px; } h2 { margin:0 0 4px; font-size:19px; }
+  p { margin:0 0 8px; } .soft { color:var(--soft); }
+  main { display:grid; grid-template-columns:250px 1fr; gap:18px; max-width:1080px; margin:auto; padding:14px 24px 30px; }
+  @media (max-width:760px) { main { grid-template-columns:1fr; } }
+  ol { list-style:none; margin:0; padding:0; display:grid; gap:4px; align-content:start; }
+  ol button { width:100%; text-align:left; border:1px solid transparent; background:none; color:inherit; font:inherit; padding:7px 10px; border-radius:9px; cursor:pointer; }
+  ol button:hover { background:var(--surface); }
+  ol button[aria-current="true"] { background:var(--surface); border-color:var(--line); border-left:4px solid var(--green); font-weight:600; }
+  section.card { background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:20px; min-width:0; }
+  .stage { margin:14px 0; min-height:380px; border:1px dashed var(--line); border-radius:12px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; padding:18px; background:var(--paper); overflow:hidden; position:relative; }
+  .bar { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .btn { border:1px solid var(--line); background:var(--surface); color:var(--ink); font:600 14px/1 inherit; font-family:inherit; padding:12px 18px; border-radius:10px; cursor:pointer; box-shadow:0 3px 0 var(--line); position:relative; overflow:hidden; user-select:none; touch-action:none; transition:transform .09s, box-shadow .09s, width .26s; }
+  .btn:active { transform:translateY(3px); box-shadow:0 0 0 var(--line); }
+  .btn.primary { background:var(--green); border-color:var(--green); color:#fff; box-shadow:0 4px 0 var(--edge); }
+  .btn.primary:active { transform:translateY(4px); box-shadow:none; }
+  .btn.danger { color:var(--red); border-color:var(--red); }
+  .btn.danger::after { content:""; position:absolute; inset:0; background:var(--red); opacity:.28; transform:scaleX(0); transform-origin:left; transition:transform .25s; }
+  .btn.danger.holding::after { transform:scaleX(1); transition:transform 1.2s linear; }
+  .spin { display:inline-block; width:13px; height:13px; border:2px solid currentColor; border-right-color:transparent; border-radius:50%; margin-right:8px; vertical-align:-2px; animation:spin .7s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .code { font:700 24px var(--mono); letter-spacing:.05em; }
+  .slot { width:250px; height:20px; background:#101810; border-radius:12px 12px 4px 4px; }
+  .window { width:250px; height:330px; overflow:hidden; margin-top:-16px; }
+  .slip { width:228px; margin:0 auto; background:#fdfcf7; color:#1d241e; font:11px/1.5 var(--mono); padding:12px 14px; transform:translateY(-101%); animation:feed 3s steps(30) .3s forwards; }
+  .slip div { display:flex; justify-content:space-between; gap:8px; } .slip hr { border:0; border-top:1px dashed #999; margin:6px 0; } .slip b { font-size:13px; }
+  @keyframes feed { to { transform:translateY(0); } }
+  .seal { border:3px double currentColor; border-radius:8px; padding:8px 18px; text-align:center; text-transform:uppercase; letter-spacing:.12em; font-weight:700; color:var(--green); transform:rotate(-7deg); animation:stamp .45s cubic-bezier(.2,1.6,.4,1) both; }
+  .seal small { display:block; font-size:10px; letter-spacing:.08em; } .seal.wait { color:var(--amber); border-style:dashed; } .seal.bad { color:var(--red); }
+  @keyframes stamp { from { opacity:0; transform:rotate(-16deg) scale(1.9); } }
+  .hand { font:italic 30px "Segoe Script","Brush Script MT",cursive; animation:write 1.3s ease-out both; }
+  @keyframes write { from { clip-path:inset(0 100% 0 0); } to { clip-path:inset(0 0 0 0); } }
+  .draw path, .draw rect { fill:none; stroke:var(--green); stroke-width:2; stroke-linecap:round; stroke-dasharray:100; stroke-dashoffset:100; animation:draw 1.3s ease-out .9s forwards; }
+  @keyframes draw { to { stroke-dashoffset:0; } }
+  .loop path, .loop rect { animation:trace 1.5s ease-in-out infinite; }
+  @keyframes trace { 45%,75% { stroke-dashoffset:0; } 100% { stroke-dashoffset:-100; } }
+  .stub { display:flex; width:min(300px,100%); background:var(--surface); border-radius:10px; box-shadow:0 2px 10px #0002; transition:transform .12s; position:relative; }
+  .stub > span { padding:10px 14px; } .stub > span:first-child { flex:1; }
+  .stub > span:last-child { border-left:2px dashed var(--line); text-align:right; }
+  .stub::before, .stub::after { content:""; position:absolute; width:14px; height:14px; border-radius:50%; background:var(--paper); right:81px; }
+  .stub::before { top:-7px; } .stub::after { bottom:-7px; }
+  .list { width:min(320px,100%); height:230px; overflow:auto; background:var(--surface); border-radius:10px; border:1px solid var(--line); }
+  .list div { padding:11px 14px; border-bottom:1px solid var(--line); }
+  .picker { width:min(380px,100%); }
+  .picker input { width:100%; padding:11px 12px; border:2px solid var(--green); border-radius:10px; background:var(--surface); color:inherit; font:inherit; }
+  .opt { padding:9px 12px; border-radius:8px; cursor:pointer; } .opt:hover, .opt.on { background:color-mix(in srgb, var(--green) 16%, transparent); }
+  .opt small { display:block; color:var(--soft); }
+  .sheen { padding:34px 46px; border-radius:16px; border:1px solid var(--line); background:var(--surface); --x:30%; --y:30%; position:relative; overflow:hidden; font-weight:700; }
+  .sheen::after { content:""; position:absolute; inset:0; background:radial-gradient(220px circle at var(--x) var(--y), color-mix(in srgb, var(--green) 30%, transparent), transparent 70%); pointer-events:none; }
+  .left { margin-top:14px; border-top:1px solid var(--line); padding-top:12px; }
+  @media (prefers-reduced-motion: reduce) { * { animation-duration:.01ms !important; animation-delay:0s !important; animation-iteration-count:1 !important; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Ultrafine Sales Orders: what moves, and where</h1>
+  <p class="soft">12 ideas, each rebuilt for this app. Pick one on the list and try it, or let the tour play. All names and figures here are made up.</p>
+  <div class="bar"><button class="btn primary" id="tour">Play the tour</button><button class="btn" id="replay">Replay this one</button></div>
+</header>
+<main>
+  <ol id="nav"></ol>
+  <section class="card">
+    <h2 id="title"></h2>
+    <p class="soft" id="where"></p>
+    <div class="stage" id="stage"></div>
+    <p id="how" aria-live="polite"></p>
+    <div class="left"><b>Left out on purpose:</b> <span class="soft">audio player (the app has no audio), file drop zone (no uploads), card fan and volume knob (no screen needs them), tap-to-pay (no payments).</span></div>
+  </section>
+</main>
+<script>
+(function () {
+  var stage = document.getElementById("stage"), timers = [], current = 0, touring = 0;
+  function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
+  function el(html) { var t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstChild; }
+  function add(html) { var n = el(html); stage.appendChild(n); return n; }
+  function scramble(node, text) {
+    var glyphs = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789#%&*+=?", n = 0, total = text.length * 2;
+    (function step() {
+      var done = Math.floor(n / 2);
+      node.textContent = text.split("").map(function (c, i) { return i < done || /[\/\- ]/.test(c) ? c : glyphs[Math.floor(Math.random() * glyphs.length)]; }).join("");
+      if (n++ < total) later(step, 45); else node.textContent = text;
+    })();
+  }
+  function hold(btn, done) {
+    var t = 0;
+    function start() { btn.classList.add("holding"); t = setTimeout(function () { btn.classList.remove("holding"); done(); }, 1200); timers.push(t); }
+    function stop() { btn.classList.remove("holding"); clearTimeout(t); }
+    btn.addEventListener("pointerdown", start);
+    ["pointerup", "pointerleave", "pointercancel"].forEach(function (e) { btn.addEventListener(e, stop); });
+    btn.addEventListener("keydown", function (e) { if ((e.key === "Enter" || e.key === " ") && !e.repeat) { e.preventDefault(); start(); } });
+    btn.addEventListener("keyup", stop);
+  }
+  function busy(btn, label, after) {
+    var w = btn.offsetWidth, old = btn.textContent;
+    btn.style.width = w + "px"; btn.innerHTML = '<span class="spin"></span>' + label; btn.disabled = true;
+    later(function () { btn.style.width = (w + 26) + "px"; }, 20);
+    later(function () { btn.disabled = false; btn.textContent = old; btn.style.width = ""; if (after) after(); }, 1800);
+  }
+  var mark = '<rect x="2" y="2" width="28" height="28" rx="7" pathLength="100"/><path d="M9 11h14" pathLength="100"/><path d="M9 16h14" pathLength="100"/><path d="M9 21h8" pathLength="100"/>';
+
+  var stops = [
+    ["Press keys", "Every green button in the app.", "Press and hold one: it sinks onto its edge like a real key.", function () {
+      add('<div class="bar"><button class="btn primary">Submit for approval</button><button class="btn">Save as draft</button></div>');
+    }],
+    ["Busy buttons", "Sign in, submit, approve, send back and every save.", "The label swaps to what is happening and the button cannot be pressed twice.", function () {
+      var b = add('<button class="btn primary">Submit for approval</button>');
+      b.onclick = function () { busy(b, "Submitting"); };
+      later(function () { b.click(); }, 500);
+    }],
+    ["Code reveal", "The one-time password an admin hands to a new user.", "The characters settle left to right. Copy always takes the real value, and screen readers wait for it.", function () {
+      var c = add('<div class="code"></div>'); scramble(c, "Kp7-Wm4x-Rt9q");
+      var b = add('<button class="btn">Copy password</button>'); b.onclick = function () { b.textContent = "Copied"; };
+    }],
+    ["Order slip printer", "Prints itself after an order is submitted; reopen it with the Order slip button.", "It carries the order's own fields: customer, GSTIN, PO number, both addresses, plant, ledger, each item with HSN and GST, totals and status.", function () {
+      add('<div class="slot"></div>');
+      add('<div class="window"><div class="slip"><div><b>SALES ORDER</b><b>SO/26-27/00016</b></div><hr><div><span>Party</span><span>Demo Precast Works</span></div><div><span>GSTIN</span><span>29AAAAA0000C1Z5</span></div><div><span>Customer PO</span><span>PO-DEMO-99</span></div><div><span>Payment term</span><span>Advance</span></div><div><span>Ship to</span><span>Bengaluru, Karnataka</span></div><div><span>Plant</span><span>Gujarat</span></div><div><span>Sales person</span><span>Riya Sales</span></div><hr><div><span>Fly ash (bulk)</span><span>80,000.00</span></div><div><span>25 MT x 3,200 · HSN 2621</span><span></span></div><hr><div><span>Output IGST 5%</span><span>4,000.00</span></div><div><b>Total Rs</b><b>84,000.00</b></div><hr><div><span>Status</span><span>Awaiting approval</span></div></div></div>');
+    }],
+    ["Ink seal", "Top of each order, and on the slip.", "The stamp lands to match the order's status.", function () {
+      var holder = add('<div></div>');
+      function show(cls, word, who) { holder.innerHTML = '<div class="seal ' + cls + '"><small>Ultrafine</small>' + word + "<small>" + who + "</small></div>"; }
+      var bar = add('<div class="bar"></div>');
+      [["", "Approved", "Asha Accounts · 12 Dec 2026"], ["wait", "Awaiting approval", "12 Dec 2026"], ["bad", "Sent back", "Asha Accounts · 12 Dec 2026"]].forEach(function (s) {
+        var b = el('<button class="btn">' + s[1] + "</button>"); b.onclick = function () { show(s[0], s[1], s[2]); }; bar.appendChild(b);
+      });
+      show("", "Approved", "Asha Accounts · 12 Dec 2026");
+    }],
+    ["Drawn sign-off", "Bottom of an approved order slip.", "The approver's name writes itself, then gets underlined.", function () {
+      add('<div class="hand">Asha Accounts</div>');
+      add('<svg class="draw" width="220" height="24" viewBox="0 0 220 24"><path d="M4 16C50 4 90 22 130 12s60-4 86-6" pathLength="100"/></svg>');
+      add('<div class="soft">Approved by, Accounts</div>');
+    }],
+    ["Hold to confirm", "Delete an order, remove a user, customer, plant, item or address, reset a password.", "A quick click does nothing. Hold the red button until it fills (mouse, touch, Enter or Space). Approve is left as a normal button so daily work is not slowed.", function () {
+      var b = add('<button class="btn danger">Hold to delete order</button>'), msg = add('<p class="soft">Nothing has happened yet.</p>');
+      hold(b, function () { msg.textContent = "Order deleted (this demo only)."; });
+    }],
+    ["Order stubs", "The accounts dashboard, under Waiting for you.", "Each waiting order is a tear-off stub that tilts towards the pointer.", function () {
+      [["SO/26-27/00013", "Specimen Blocks", "4,37,187"], ["SO/26-27/00014", "Example Infra", "4,93,500"], ["SO/26-27/00015", "Demo Precast", "4,21,850"]].forEach(function (o) {
+        var s = add('<div class="stub"><span><b>' + o[0] + '</b><br><span class="soft">' + o[1] + '</span></span><span style="width:88px">Rs<br><b>' + o[2] + "</b></span></div>");
+        s.onpointermove = function (e) { var r = s.getBoundingClientRect(); s.style.transform = "perspective(600px) rotateY(" + ((e.clientX - r.left) / r.width - .5) * 9 + "deg) rotateX(" + (.5 - (e.clientY - r.top) / r.height) * 9 + "deg)"; };
+        s.onpointerleave = function () { s.style.transform = ""; };
+      });
+    }],
+    ["Scroll fades", "Wide tables, the notification list, the side menu and the column chooser.", "An edge fades only when there is more to see that way.", function () {
+      var rows = ""; for (var i = 1; i <= 14; i++) rows += "<div>Order SO/26-27/000" + (i < 10 ? "0" : "") + i + " was approved</div>";
+      var l = add('<div class="list">' + rows + "</div>");
+      function shade() { var top = l.scrollTop > 2, bottom = l.scrollTop + l.clientHeight < l.scrollHeight - 2; l.style.webkitMaskImage = l.style.maskImage = "linear-gradient(to bottom," + (top ? "transparent" : "#000") + ",#000 18%,#000 82%," + (bottom ? "transparent" : "#000") + ")"; }
+      l.onscroll = shade; shade();
+      later(function () { l.scrollTo({ top: 150, behavior: "smooth" }); }, 700);
+    }],
+    ["Detailed picker", "Customer and item fields on the order form.", "Type to search. Each row shows what you need to pick correctly; arrows and Enter work too.", function () {
+      var data = [["Demo Precast Works", "1 address · Karnataka · Advance"], ["Example Infra Projects", "2 addresses · Maharashtra · 45 days"], ["Fly ash (bulk)", "Sold per MT · GST 5% · HSN 2621"], ["Micro silica (bagged)", "Sold per MT · GST 18% · HSN 2811"]];
+      var box = add('<div class="picker"><input aria-label="Search" placeholder="Search customers and items"><div></div></div>');
+      var input = box.firstChild, list = box.lastChild, on = 0, shown = [];
+      function fill() {
+        var q = input.value.toLowerCase();
+        shown = data.filter(function (d) { return d.join(" ").toLowerCase().indexOf(q) >= 0; }); on = Math.min(on, Math.max(0, shown.length - 1));
+        list.innerHTML = shown.map(function (d, i) { return '<div class="opt' + (i === on ? " on" : "") + '"><b>' + d[0] + "</b><small>" + d[1] + "</small></div>"; }).join("") || '<p class="soft">Nothing matches.</p>';
+        list.querySelectorAll(".opt").forEach(function (o, i) { o.onclick = function () { input.value = shown[i][0]; on = 0; fill(); }; });
+      }
+      input.oninput = function () { on = 0; fill(); };
+      input.onkeydown = function (e) {
+        if (e.key === "ArrowDown") on = Math.min(on + 1, shown.length - 1); else if (e.key === "ArrowUp") on = Math.max(on - 1, 0); else if (e.key === "Enter" && shown[on]) input.value = shown[on][0]; else return;
+        e.preventDefault(); fill();
+      };
+      fill();
+    }],
+    ["Page tracer", "Any page change that takes longer than 0.6 seconds.", "The mark draws itself while you wait. Fast pages never show it.", function () {
+      add('<svg class="draw loop" width="90" height="90" viewBox="0 0 32 32">' + mark + "</svg>"); add('<div class="soft">Loading</div>');
+    }],
+    ["Light sheen", "The approved seal and a few highlight cards.", "Move the pointer over the card.", function () {
+      var c = add('<div class="sheen">Rs 84,000.00 approved</div>');
+      c.onpointermove = function (e) { var r = c.getBoundingClientRect(); c.style.setProperty("--x", e.clientX - r.left + "px"); c.style.setProperty("--y", e.clientY - r.top + "px"); };
+    }]
+  ];
+
+  var nav = document.getElementById("nav");
+  function show(i) {
+    timers.forEach(clearTimeout); timers = []; current = i; stage.innerHTML = "";
+    var s = stops[i];
+    document.getElementById("title").textContent = s[0];
+    document.getElementById("where").textContent = "Where: " + s[1];
+    document.getElementById("how").textContent = s[2];
+    nav.querySelectorAll("button").forEach(function (b, n) { b.setAttribute("aria-current", n === i); });
+    s[3]();
+  }
+  var tour = document.getElementById("tour");
+  function stopTour() { clearInterval(touring); touring = 0; tour.textContent = "Play the tour"; }
+  stops.forEach(function (s, i) {
+    var li = el("<li><button>" + (i + 1) + ". " + s[0] + "</button></li>");
+    li.firstChild.onclick = function () { stopTour(); show(i); };
+    nav.appendChild(li);
+  });
+  tour.onclick = function () {
+    if (touring) return stopTour();
+    tour.textContent = "Stop the tour"; show(0);
+    touring = setInterval(function () { if (current === stops.length - 1) return stopTour(); show(current + 1); }, 4500);
+  };
+  document.getElementById("replay").onclick = function () { show(current); };
+  show(3);
+})();
+</script>
+</body>
+</html>

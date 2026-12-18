@@ -99,10 +99,14 @@ def main() -> None:
                 time.sleep(a.wait)
                 if a.eval:
                     print(call("Runtime.evaluate", expression=a.eval, returnByValue=True).get("result", {}).get("value"))
+                    time.sleep(0.8)  # let whatever the script changed (scrolling, live totals) settle
                 m = call("Page.getLayoutMetrics")["cssContentSize"]
                 h = min(int(m["height"]), 4000)
-                shot = call("Page.captureScreenshot", format="png", captureBeyondViewport=not a.viewport_only,
-                            clip={"x": 0, "y": 0, "width": a.width, "height": h, "scale": 1})
+                if a.viewport_only:      # exactly what is on screen, including how far the page is scrolled
+                    shot = call("Page.captureScreenshot", format="png")
+                else:
+                    shot = call("Page.captureScreenshot", format="png", captureBeyondViewport=True,
+                                clip={"x": 0, "y": 0, "width": a.width, "height": h, "scale": 1})
                 name = re.sub(r"[^a-z0-9]+", "_", path.lower()).strip("_") or "root"
                 f = out / f"{name}{'_dark' if a.dark else ''}{'_m' if a.mobile else ''}.png"
                 f.write_bytes(base64.b64decode(shot["data"]))

@@ -11,28 +11,97 @@
     }
     form.dataset.submitting = "1";
     var btn = e.submitter || form.querySelector("button[type=submit]");
+    var restore = null;
     if (btn) {
-      btn.classList.add("is-loading");
       btn.setAttribute("aria-busy", "true");
+      if (btn.dataset.busy) restore = busy(btn);       // the button says what is happening
+      else btn.classList.add("is-loading");
     }
     // If the browser comes back via bfcache, unlock the form.
     window.addEventListener("pageshow", function () {
       form.dataset.submitting = "0";
       if (btn) { btn.classList.remove("is-loading"); btn.removeAttribute("aria-busy"); }
+      if (restore) restore();
     }, { once: true });
   });
 
+  // Swap the label for the busy wording, easing the width from the old size to the new one.
+  function busy(btn) {
+    var before = Array.prototype.slice.call(btn.childNodes);
+    var from = btn.offsetWidth;
+    var label = document.createElement("span");
+    label.className = "swap";
+    label.textContent = btn.dataset.busy;
+    btn.textContent = "";
+    btn.appendChild(label);
+    btn.classList.add("is-busy");
+    if (btn.animate && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      btn.animate([{ width: from + "px" }, { width: btn.offsetWidth + "px" }], { duration: 260, easing: "cubic-bezier(0.16, 1, 0.3, 1)" });
+    }
+    return function () {
+      btn.classList.remove("is-busy");
+      btn.textContent = "";
+      before.forEach(function (n) { btn.appendChild(n); });
+    };
+  }
+
   // Confirm dialog for destructive actions: <button data-confirm="Message" data-confirm-label="Delete">
   var confirmDlg = document.getElementById("confirm-dialog");
+  var holdTo = confirmDlg ? holdButton(confirmDlg.querySelector("[data-ok]")) : null;
+
+  // Press-and-hold for actions that remove things (<button data-confirm ... data-hold>). Works with mouse, touch and
+  // keyboard; a screen reader's single "activate" (no key or pointer events) confirms directly.
+  function holdButton(ok) {
+    var HOLD = 1200, timer = 0, byHand = false, action = null;
+    function start() {
+      if (ok.dataset.hold !== "1" || timer) return;
+      ok.classList.add("is-holding");
+      timer = setTimeout(function () {
+        timer = 0;
+        ok.classList.remove("is-holding");
+        ok.classList.add("is-held");
+        if (action) action();
+      }, HOLD);
+    }
+    function stop() { clearTimeout(timer); timer = 0; ok.classList.remove("is-holding"); }
+    ok.addEventListener("pointerdown", function (e) { if (e.button === 0) { byHand = true; start(); } });
+    ["pointerup", "pointerleave", "pointercancel", "blur"].forEach(function (n) { ok.addEventListener(n, stop); });
+    ok.addEventListener("contextmenu", function (e) { if (ok.dataset.hold === "1") e.preventDefault(); });
+    ok.addEventListener("keydown", function (e) {
+      if (ok.dataset.hold !== "1" || (e.key !== "Enter" && e.key !== " ")) return;
+      e.preventDefault();
+      if (!e.repeat) { byHand = true; start(); }
+    });
+    ok.addEventListener("keyup", function (e) {
+      if (ok.dataset.hold !== "1" || (e.key !== "Enter" && e.key !== " ")) return;
+      e.preventDefault();
+      stop();
+    });
+    ok.addEventListener("click", function (e) {
+      if (ok.dataset.hold !== "1" || (e.detail === 0 && !byHand)) { if (action) action(); }
+      byHand = false;
+    });
+    return function (run, label, hold) {
+      stop();
+      action = run;
+      byHand = false;
+      ok.dataset.hold = hold ? "1" : "0";
+      ok.classList.toggle("is-hold", hold);
+      ok.classList.remove("is-held");
+      ok.textContent = hold ? "Hold to " + label.charAt(0).toLowerCase() + label.slice(1) : label;
+      var note = confirmDlg.querySelector("[data-hold-note]");
+      if (note) note.hidden = !hold;
+    };
+  }
+
   document.addEventListener("click", function (e) {
     var t = e.target.closest("[data-confirm]");
     if (t && confirmDlg && typeof confirmDlg.showModal === "function") {
       e.preventDefault();
       var form = t.form;
       confirmDlg.querySelector("[data-msg]").textContent = t.dataset.confirm;
-      var ok = confirmDlg.querySelector("[data-ok]");
-      ok.textContent = t.dataset.confirmLabel || "Confirm";
-      ok.onclick = function () { confirmDlg.close(); if (form) { form.dataset.submitting = "0"; form.requestSubmit(t); } };
+      holdTo(function () { confirmDlg.close(); if (form) { form.dataset.submitting = "0"; form.requestSubmit(t); } },
+             t.dataset.confirmLabel || "Confirm", t.hasAttribute("data-hold"));
       confirmDlg.showModal();
       return;
     }
@@ -229,36 +298,60 @@
   recalc();
 })();
 
-// Receipt printer after submitting an order: open it as a modal; the animation itself is pure CSS.
+// Order slip: opens by itself after submitting, or from the "Order slip" button. The animation itself is pure CSS.
 (function () {
   var dlg = document.querySelector("[data-receipt]");
   if (!dlg) return;
-  try { history.replaceState(null, "", location.pathname); } catch (e) { /* not essential */ }   // a reload won't replay it
-  if (typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open", "");
-  dlg.scrollTop = 0;   // the browser focuses the first button, which would scroll the printer out of sight
-  var firstBtn = dlg.querySelector("[data-receipt-close]");
-  if (firstBtn) { try { firstBtn.focus({ preventScroll: true }); } catch (e) { /* older browsers */ } }
-  // Fit the whole printer + slip into the window at any size or browser zoom (100%, 80%, a phone...).
   var fit = dlg.querySelector("[data-fit]"), pending = 0;
+  // Fit the printer and slip into the window at any size or browser zoom; very long orders scroll instead.
   function refit() {
     pending = 0;
     fit.style.setProperty("--rp-scale", "1");
     var h = fit.getBoundingClientRect().height;                 // natural height, in CSS px at the current browser zoom
     var room = window.innerHeight - 28;                          // dialog padding + breathing space
-    var scale = h > 0 ? Math.max(0.6, Math.min(1, room / h)) : 1;
+    var scale = h > 0 ? Math.max(0.8, Math.min(1, room / h)) : 1;
     fit.style.setProperty("--rp-scale", scale.toFixed(3));
   }
   function queueFit() { if (!pending) pending = requestAnimationFrame(refit); }
-  refit();
-  window.addEventListener("resize", queueFit, { passive: true });  // browser zoom and window resize both fire this
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(queueFit);
+  function open() {
+    if (dlg.open) return;
+    if (typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open", "");
+    refit();
+    dlg.scrollTop = 0;   // the browser focuses the first button, which would scroll the printer out of sight
+    var firstBtn = dlg.querySelector("[data-receipt-close]");
+    if (firstBtn) { try { firstBtn.focus({ preventScroll: true }); } catch (e) { /* older browsers */ } }
+    if (window.deskDecode) window.deskDecode(dlg.querySelector("[data-slip-no]"));
+    window.addEventListener("resize", queueFit, { passive: true });  // browser zoom and window resize both fire this
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(queueFit);
+  }
   dlg.addEventListener("close", function () { window.removeEventListener("resize", queueFit); });
+  document.querySelectorAll("[data-open-slip]").forEach(function (b) { b.addEventListener("click", open); });
   dlg.addEventListener("click", function (e) {
     if (e.target === dlg || (e.target.closest && e.target.closest("[data-receipt-close]"))) {
       if (e.target !== dlg) e.preventDefault();
       dlg.close();
     }
   });
+  // Printing: a copy of the paper goes straight under <body>, and print CSS hides everything else.
+  var printBtn = dlg.querySelector("[data-slip-print]");
+  if (printBtn) printBtn.addEventListener("click", function () {
+    var sheet = document.createElement("div");
+    sheet.className = "print-sheet";
+    sheet.appendChild(dlg.querySelector(".rp-paper").cloneNode(true));
+    document.body.appendChild(sheet);
+    document.body.classList.add("printing-slip");
+    dlg.close();
+    window.addEventListener("afterprint", function () {
+      sheet.remove();
+      document.body.classList.remove("printing-slip");
+    }, { once: true });
+    window.print();
+  });
+  if (dlg.hasAttribute("data-auto")) {
+    try { history.replaceState(null, "", location.pathname); } catch (e) { /* not essential */ }   // a reload won't replay it
+    // craft.js (the number reveal) loads just after this file
+    setTimeout(open, 0);
+  }
 })();
 
 /* Phone layout for tables: copy each column heading onto its cells so CSS can show the row as a card. */

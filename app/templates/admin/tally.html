@@ -12,7 +12,7 @@
 {% endmacro %}
 
 {% macro q_actions(r) %}
-<div class="row-actions">{% if r.status.value in ('failed', 'dead') %}<form method="post" action="/admin/tally/{{ r.id }}/retry">{{ csrf() }}<button class="btn btn-small" type="submit">Retry now</button></form>{% endif %}</div>
+<div class="row-actions">{% if r.status.value in ('failed', 'dead') %}<form method="post" action="/admin/tally/{{ r.id }}/retry">{{ csrf() }}<button class="btn btn-small" type="submit" data-busy="Retrying">Retry now</button></form>{% endif %}</div>
 {% endmacro %}
 
 {% block content %}

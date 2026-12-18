@@ -17,7 +17,7 @@
   <div class="check"><input id="is_active" type="checkbox" name="is_active" {% if row.is_active %}checked{% endif %}><label for="is_active">Active (can be chosen on new orders)</label></div>
   {% endif %}
   <div class="actions">
-    <button class="btn btn-primary" type="submit">Save address</button>
+    <button class="btn btn-primary" type="submit" data-busy="Saving">Save address</button>
     <a class="btn btn-quiet" href="/masters/parties/{{ party.id }}">Cancel</a>
   </div>
 </form>

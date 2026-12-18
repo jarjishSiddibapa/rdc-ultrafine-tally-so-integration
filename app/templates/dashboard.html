@@ -91,9 +91,12 @@
       {% if user.role != Role.SALES and waiting %}
       <section class="panel" aria-labelledby="wait-h">
         <div class="panel-head"><h2 id="wait-h">Waiting for you</h2></div>
-        <ul class="quick">
+        <ul class="stubs">
           {% for o in waiting %}
-          <li><a href="/orders/{{ o.id }}"><span class="avatar avatar-s" aria-hidden="true">{{ initials(o.created_by.full_name) }}</span><span><b>{{ o.so_number }}</b><br><span class="small muted">{{ o.party_name }}</span></span><span class="sub">{{ o.total_amount|inr(0) }}</span></a></li>
+          <li><a class="stub" href="/orders/{{ o.id }}">
+            <span class="stub-main"><b>{{ o.so_number }}</b><span>{{ o.party_name }}</span><small>{% if o.plant_name %}{{ o.plant_name }} · {% endif %}{{ o.created_by.full_name }}</small></span>
+            <span class="stub-end"><small>Rs</small><b>{{ o.total_amount|inr(0) }}</b></span>
+          </a></li>
           {% endfor %}
         </ul>
       </section>

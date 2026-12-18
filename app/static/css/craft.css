@@ -1,0 +1,156 @@
+/* Ultrafine "craft" layer: the small physical touches on top of app.css and motion.css.
+   Press keys, busy buttons, hold-to-confirm, ink seals, order stubs, the customer/item picker, scroll shading and
+   the page tracer. No inline styles (CSP); movement is switched off for people who ask for reduced motion. */
+
+/* ------------------------------------------------------------------ press keys: a firm edge that gives way */
+.btn-primary { --edge: oklch(38% 0.14 142); box-shadow: 0 3px 0 var(--edge), 0 6px 14px -8px oklch(30% 0.1 142 / 0.6); }
+.btn-primary.btn-small { box-shadow: 0 2px 0 var(--edge); }
+@media (hover: hover) { .btn-primary:hover { box-shadow: 0 3px 0 var(--edge), 0 12px 24px -10px oklch(45% 0.2 142 / 0.7); } }
+.btn-primary:active, .btn-primary.btn-small:active { transform: translateY(3px); box-shadow: 0 0 0 var(--edge); }
+.btn:not(.btn-primary):not(.btn-quiet) { box-shadow: 0 2px 0 var(--color-hairline); }
+.btn-danger:not(.btn-primary) { box-shadow: 0 2px 0 color-mix(in oklab, var(--color-bad) 45%, transparent); }
+@media (hover: hover) {
+  .btn:not(.btn-primary):not(.btn-quiet):hover { box-shadow: 0 2px 0 var(--color-hairline), 0 8px 16px -10px oklch(30% 0.05 145 / 0.45); }
+  .btn-danger:not(.btn-primary):hover { box-shadow: 0 2px 0 color-mix(in oklab, var(--color-bad) 45%, transparent); }
+}
+.btn:not(.btn-primary):not(.btn-quiet):active { transform: translateY(2px); box-shadow: none; }
+.side .btn, .bell-btn, .picker-btn { box-shadow: none; }
+
+/* ------------------------------------------------------------------ busy buttons: the label says what is happening */
+.btn.is-busy { pointer-events: none; overflow: hidden; }
+.btn.is-busy::before { content: ""; width: 14px; height: 14px; flex: none; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin 700ms linear infinite; }
+.btn .swap { display: inline-block; animation: swap-in 320ms var(--ease-expo) both; }
+@keyframes swap-in { from { opacity: 0; transform: translateY(70%); } to { opacity: 1; transform: none; } }
+
+/* ------------------------------------------------------------------ hold to confirm */
+.btn.is-hold { position: relative; isolation: isolate; overflow: hidden; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; }
+.btn.is-hold::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; background: color-mix(in oklab, var(--color-bad) 30%, transparent);
+  transform: scaleX(0); transform-origin: left center; transition: transform 260ms var(--ease-out);
+}
+.btn.is-hold.is-holding::after { transform: scaleX(1); transition: transform 1200ms linear; }
+.btn.is-hold.is-held::after { transform: scaleX(1); transition: none; }
+.hold-note { font-size: var(--text-s); color: var(--color-ink-soft); }
+
+/* ------------------------------------------------------------------ ink seal: the accounts decision, stamped */
+.seal {
+  --ink: var(--color-ok);
+  position: relative; display: inline-grid; justify-items: center; gap: 2px; padding: 10px 20px 9px; border-radius: 10px;
+  color: var(--ink); border: 3px solid currentColor; box-shadow: inset 0 0 0 2px var(--color-surface), inset 0 0 0 3px currentColor;
+  font-family: var(--font-display); text-transform: uppercase; text-align: center; transform: rotate(-6deg); overflow: hidden;
+  animation: seal-thump 620ms cubic-bezier(0.2, 1.4, 0.4, 1) 500ms both;
+}
+.seal strong { font-size: 1.15rem; line-height: 1.1; letter-spacing: 0.08em; }
+.seal small { font: 600 0.625rem/1.2 var(--font-body); letter-spacing: 0.14em; }
+.seal-bad { --ink: var(--color-bad); }
+.seal-wait { --ink: var(--color-warn); border-style: dashed; box-shadow: none; }
+@keyframes seal-thump { from { opacity: 0; transform: rotate(-14deg) scale(2.1); } to { opacity: 1; transform: rotate(-6deg) scale(1); } }
+.voucher-side { display: flex; flex-wrap: wrap; gap: var(--space-l); align-items: center; justify-content: flex-end; }
+
+/* A soft band of light that follows the pointer (position set by craft.js). */
+[data-sheen] { position: relative; }
+[data-sheen]::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
+  background: linear-gradient(115deg, transparent calc(var(--sx, 50%) - 28%), oklch(85% 0.16 142 / 0.28) calc(var(--sx, 50%) - 8%), oklch(88% 0.1 200 / 0.3) var(--sx, 50%), oklch(92% 0.12 100 / 0.26) calc(var(--sx, 50%) + 8%), transparent calc(var(--sx, 50%) + 28%));
+  transition: opacity 300ms var(--ease-out);
+}
+@media (hover: hover) { [data-sheen]:hover::after { opacity: 1; } }
+
+/* ------------------------------------------------------------------ order stubs (dashboard: waiting for accounts) */
+.stubs { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-s); perspective: 700px; }
+.stub {
+  --notch: 9px;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; text-decoration: none; color: var(--color-ink); border-radius: var(--radius-s);
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform 260ms var(--ease-out);
+  filter: drop-shadow(0 6px 10px oklch(25% 0.05 145 / 0.14));
+}
+.stub:hover { color: var(--color-ink); }
+.stub-main, .stub-end { background: var(--color-well); padding: var(--space-s) var(--space-m); }
+.stub-main {
+  display: grid; gap: 1px; min-width: 0; border-radius: var(--radius-s) 0 0 var(--radius-s);
+  -webkit-mask: radial-gradient(var(--notch) at 100% 0, #0000 98%, #000) top right / 100% 51% no-repeat, radial-gradient(var(--notch) at 100% 100%, #0000 98%, #000) bottom right / 100% 51% no-repeat;
+  mask: radial-gradient(var(--notch) at 100% 0, #0000 98%, #000) top right / 100% 51% no-repeat, radial-gradient(var(--notch) at 100% 100%, #0000 98%, #000) bottom right / 100% 51% no-repeat;
+}
+.stub-end {
+  display: grid; justify-items: end; align-content: center; min-width: 104px; border-left: 2px dashed var(--color-ink-faint); border-radius: 0 var(--radius-s) var(--radius-s) 0;
+  -webkit-mask: radial-gradient(var(--notch) at 0 0, #0000 98%, #000) top left / 100% 51% no-repeat, radial-gradient(var(--notch) at 0 100%, #0000 98%, #000) bottom left / 100% 51% no-repeat;
+  mask: radial-gradient(var(--notch) at 0 0, #0000 98%, #000) top left / 100% 51% no-repeat, radial-gradient(var(--notch) at 0 100%, #0000 98%, #000) bottom left / 100% 51% no-repeat;
+}
+.stub b { font-family: var(--font-display); }
+.stub span span, .stub-main span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-s); }
+.stub small { font-size: 0.75rem; color: var(--color-ink-faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (hover: hover) { .stub:hover .stub-main, .stub:hover .stub-end { background: var(--color-accent-wash); } }
+
+/* ------------------------------------------------------------------ sign-in pass (new user / reset password) */
+.pass { border: 1px solid var(--color-hairline); border-radius: var(--radius-m); background: var(--color-surface); overflow: hidden; }
+.pass-head { display: flex; justify-content: space-between; gap: var(--space-m); align-items: center; padding: var(--space-s) var(--space-m); background: var(--color-night); color: var(--color-night-ink); font: 700 0.75rem/1 var(--font-display); letter-spacing: 0.16em; text-transform: uppercase; }
+.pass-head span:last-child { color: var(--color-night-accent); }
+.pass-body { padding: var(--space-m); display: grid; gap: var(--space-s); }
+.pass-who { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--space-s); margin: 0; }
+.pass-who dt { font-size: 0.75rem; color: var(--color-ink-soft); }
+.pass-who dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+.pass-tear { position: relative; border-top: 2px dashed var(--color-hairline); margin: 0 var(--space-m); }
+.pass-tear::before, .pass-tear::after { content: ""; position: absolute; top: -10px; width: 18px; height: 18px; border-radius: 50%; background: var(--color-paper); border: 1px solid var(--color-hairline); }
+.pass-tear::before { left: calc(-1 * var(--space-m) - 10px); }
+.pass-tear::after { right: calc(-1 * var(--space-m) - 10px); }
+.pass .cred { min-height: 1.3em; }
+
+/* ------------------------------------------------------------------ searchable picker (customer and item) */
+.picker { position: relative; min-width: 0; }
+.picker-native { position: absolute !important; width: 1px !important; height: 1px !important; opacity: 0; pointer-events: none; }
+.picker-btn { display: flex; align-items: center; justify-content: space-between; gap: var(--space-s); width: 100%; height: var(--control-h); padding: 0 var(--space-s); border: 1px solid var(--color-hairline); border-radius: var(--radius-s); background: var(--color-surface); color: var(--color-ink); font: inherit; text-align: left; cursor: pointer; }
+.picker-btn svg { flex: none; width: 16px; height: 16px; color: var(--color-ink-faint); transition: transform 320ms var(--ease-expo); }
+.picker-btn[aria-expanded="true"] svg { transform: rotate(180deg); }
+.picker-btn[aria-invalid="true"] { border-color: var(--color-bad); background: var(--color-bad-wash); }
+.picker-val { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.picker-val.is-blank { color: var(--color-ink-faint); }
+.picker-pop { position: absolute; z-index: 45; top: calc(100% + 6px); left: 0; width: max(100%, min(340px, 80vw)); padding: var(--space-xs); background: var(--color-surface); border: 1px solid var(--color-hairline); border-radius: var(--radius-s); box-shadow: var(--shadow-pop); transform-origin: top left; animation: picker-in 260ms var(--ease-expo) both; }
+@keyframes picker-in { from { opacity: 0; transform: translateY(-6px) scale(0.98); } to { opacity: 1; transform: none; } }
+.picker-pop input { margin-bottom: var(--space-xs); }
+.picker-list { list-style: none; margin: 0; padding: 0; max-height: 264px; overflow-y: auto; overscroll-behavior: contain; }
+.picker-list li { display: grid; gap: 1px; padding: 8px 10px; border-radius: 6px; cursor: pointer; }
+.picker-list li.is-active { background: var(--color-accent-wash); box-shadow: inset 3px 0 0 var(--color-accent); }
+.picker-list li[aria-selected="true"] .picker-name::after { content: " \2713"; color: var(--color-accent); }
+.picker-name { font-weight: 700; font-size: var(--text-s); overflow-wrap: anywhere; }
+.picker-meta { font-size: 0.75rem; color: var(--color-ink-soft); overflow-wrap: anywhere; }
+.picker-empty { padding: var(--space-s); font-size: var(--text-s); color: var(--color-ink-soft); }
+/* the panels animate with a transform, which would trap the pop-up under the next panel: lift the open one */
+.panel:has(.picker-pop:not([hidden])) { position: relative; z-index: 40; animation: none; }
+.line:has(.picker-pop:not([hidden])) { position: relative; z-index: 2; }
+
+/* ------------------------------------------------------------------ scroll shading: a fade where there is more */
+.shade-t, .shade-b { -webkit-mask-image: linear-gradient(180deg, transparent, #000 var(--fade-t, 0px), #000 calc(100% - var(--fade-b, 0px)), transparent); mask-image: linear-gradient(180deg, transparent, #000 var(--fade-t, 0px), #000 calc(100% - var(--fade-b, 0px)), transparent); }
+.shade-t { --fade-t: 30px; }
+.shade-b { --fade-b: 30px; }
+.shade-l, .shade-r { -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--fade-l, 0px), #000 calc(100% - var(--fade-r, 0px)), transparent); mask-image: linear-gradient(90deg, transparent, #000 var(--fade-l, 0px), #000 calc(100% - var(--fade-r, 0px)), transparent); }
+.shade-l { --fade-l: 40px; }
+.shade-r { --fade-r: 40px; }
+.table-wrap:has(details[open]) { -webkit-mask-image: none; mask-image: none; }
+
+/* ------------------------------------------------------------------ page tracer: only for slow page changes */
+.tracer { position: fixed; inset: 0; z-index: 700; display: grid; place-content: center; justify-items: center; gap: var(--space-s); background: color-mix(in oklab, var(--color-paper) 78%, transparent); animation: tracer-in 220ms ease-out both; color: var(--color-ink-soft); font-weight: 600; font-size: var(--text-s); }
+.tracer svg { width: 72px; height: 72px; fill: none; stroke: var(--color-accent); stroke-width: 2; stroke-linecap: round; }
+.tracer svg * { stroke-dasharray: 100; stroke-dashoffset: 100; animation: trace 1500ms var(--ease-soft) infinite; }
+.tracer svg path:nth-of-type(1) { animation-delay: 180ms; }
+.tracer svg path:nth-of-type(2) { animation-delay: 320ms; }
+.tracer svg path:nth-of-type(3) { animation-delay: 460ms; }
+@keyframes trace { 0% { stroke-dashoffset: 100; } 45%, 75% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -100; } }
+@keyframes tracer-in { from { opacity: 0; } to { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .seal, .picker-pop, .btn .swap { animation: none; }
+  .stub { transform: none; }
+  .btn.is-hold.is-holding::after { transition: transform 1200ms linear !important; }   /* progress is information, not decoration */
+  .tracer svg * { animation: none; stroke-dashoffset: 0; }
+}
+
+/* ------------------------------------------------------------------ printing just the order slip */
+.print-sheet { display: none; }
+@media print {
+  body.printing-slip > * { display: none !important; }
+  body.printing-slip::before { display: none; }
+  body.printing-slip > .print-sheet { display: block !important; }
+  .print-sheet .rp-paper { transform: none !important; animation: none !important; width: 100mm; margin: 0 auto; color: #000; background: #fff; box-shadow: none; }
+  .print-sheet .rp-paper::after { display: none; }
+  .print-sheet .seal { animation: none !important; }
+}

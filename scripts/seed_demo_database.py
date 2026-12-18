@@ -32,6 +32,11 @@ PARTIES = [
     ("Specimen Blocks & Pavers", "33AAAAA0000D1Z5", "33", "7 Example Main Road", "Chennai", "600001", "30 days from invoice"),
     ("Sample Roadways Ltd", "36AAAAA0000E1Z5", "36", "21 Demo Circle", "Hyderabad", "500001", "60 days from invoice"),
 ]
+# further addresses, so an order has a real choice: customer -> (label, address, city, state code, pincode)
+EXTRA_ADDRESSES = {
+    "Sample Readymix Traders": [("Surat yard", "9 Demo Ring Road", "Surat", "24", "395003")],
+    "Example Infra Projects": [("Nagpur site", "18 Sample MIDC Road, Hingna", "Nagpur", "27", "440016")],
+}
 ITEMS = [
     ("Slag powder (bulk)", "2618", 18, "MT"),
     ("Fly ash (bulk)", "2621", 5, "MT"),
@@ -67,7 +72,9 @@ def seed_masters() -> None:
     for n, gstin, state, addr, city, pin, term in PARTIES:
         if not db.execute(select(Party).where(Party.name == n)).scalar_one_or_none():
             db.add(Party(name=n, gstin=gstin, state_code=state, default_payment_term=term, addresses=[
-                PartyAddress(label="Head office", address_line1=addr, city=city, state_code=state, pincode=pin, is_default=True)]))
+                PartyAddress(label="Head office", address_line1=addr, city=city, state_code=state, pincode=pin, is_default=True),
+                *[PartyAddress(label=label, address_line1=line, city=c, state_code=st, pincode=p)
+                  for label, line, c, st, p in EXTRA_ADDRESSES.get(n, [])]]))
     for n, hsn, rate, unit in ITEMS:
         if not db.execute(select(Item).where(Item.name == n)).scalar_one_or_none():
             db.add(Item(name=n, hsn_code=hsn, gst_rate=rate, unit=unit))

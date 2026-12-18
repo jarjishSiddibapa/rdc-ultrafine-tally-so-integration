@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import icon, initials, csrf, status_badge, tally_badge with context %}
+{% from "_macros.html" import icon, initials, csrf, status_badge, tally_badge, seal with context %}
 {% block title %}{{ order.so_number or ('Draft #' ~ order.id) }} · {{ app_name }}{% endblock %}
 {% block content %}
 {% set st = order.status.value %}{% set ts = order.tally_status.value %}
@@ -13,18 +13,22 @@
       {{ status_badge(order) }}{% if order.deleted_at %}<span class="badge badge-bad">Deleted</span>{% endif %}
     </div>
   </div>
+  <div class="voucher-side">
+  {{ seal(order) }}
   <div class="actions">
+    {% if not order.deleted_at %}<button class="btn" type="button" data-open-slip>{{ icon('orders') }}Order slip</button>{% endif %}
     <a class="btn" href="/orders/{{ order.id }}/lifecycle">{{ icon('clock') }}Lifecycle</a>
     {% if can_edit %}
       <a class="btn" href="/orders/{{ order.id }}/edit">{{ icon('edit') }}Edit</a>
-      <form method="post" action="/orders/{{ order.id }}/submit">{{ csrf() }}<button class="btn btn-primary" type="submit">{{ icon('send') }}Submit for approval</button></form>
+      <form method="post" action="/orders/{{ order.id }}/submit">{{ csrf() }}<button class="btn btn-primary" type="submit" data-busy="Submitting">{{ icon('send') }}Submit for approval</button></form>
     {% endif %}
-    {% if can_withdraw %}<form method="post" action="/orders/{{ order.id }}/withdraw">{{ csrf() }}<button class="btn" type="submit">{{ icon('undo') }}Withdraw to edit</button></form>{% endif %}
+    {% if can_withdraw %}<form method="post" action="/orders/{{ order.id }}/withdraw">{{ csrf() }}<button class="btn" type="submit" data-busy="Withdrawing">{{ icon('undo') }}Withdraw to edit</button></form>{% endif %}
     {% if can_review %}
-      <form method="post" action="/orders/{{ order.id }}/approve">{{ csrf() }}<button class="btn btn-primary" type="submit">{{ icon('check') }}Approve</button></form>
+      <form method="post" action="/orders/{{ order.id }}/approve">{{ csrf() }}<button class="btn btn-primary" type="submit" data-busy="Approving">{{ icon('check') }}Approve</button></form>
       <button class="btn btn-danger" type="button" data-open-dialog="reject-dialog">{{ icon('undo') }}Send back</button>
     {% endif %}
-    {% if can_delete %}<form method="post" action="/orders/{{ order.id }}/delete">{{ csrf() }}<button class="btn btn-danger" type="submit" data-confirm="This moves the order to the deleted list. It can still be found in the audit log." data-confirm-label="Delete order">{{ icon('trash') }}Delete</button></form>{% endif %}
+    {% if can_delete %}<form method="post" action="/orders/{{ order.id }}/delete">{{ csrf() }}<button class="btn btn-danger" type="submit" data-confirm="This moves the order to the deleted list. It can still be found in the audit log." data-confirm-label="Delete order" data-hold>{{ icon('trash') }}Delete</button></form>{% endif %}
+  </div>
   </div>
 </div>
 
@@ -153,11 +157,11 @@
       <span class="hint">The sales person sees this message and can edit and resubmit.</span>
     </div>
     <div class="actions">
-      <button class="btn btn-danger" type="submit">Send back</button>
+      <button class="btn btn-danger" type="submit" data-busy="Sending back">Send back</button>
       <button class="btn" type="button" data-close-dialog>Cancel</button>
     </div>
   </form>
 </dialog>
 {% endif %}
-{% if print_receipt %}{% include "_receipt.html" %}{% endif %}
+{% if not order.deleted_at %}{% include "_receipt.html" %}{% endif %}
 {% endblock %}

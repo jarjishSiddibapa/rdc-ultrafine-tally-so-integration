@@ -48,7 +48,7 @@
   <div class="check"><input id="is_active" type="checkbox" name="is_active" {% if row.is_active %}checked{% endif %}><label for="is_active">Active (available when creating orders)</label></div>
   {% endif %}
   <div class="actions">
-    <button class="btn btn-primary" type="submit">Save</button>
+    <button class="btn btn-primary" type="submit" data-busy="Saving">Save</button>
     <a class="btn btn-quiet" href="/masters/{{ k.slug }}">Cancel</a>
   </div>
 </form>
@@ -75,7 +75,7 @@
       <div class="row-actions">
         <a class="btn btn-small" href="/masters/parties/{{ row.id }}/addresses/{{ a.id }}">Edit</a>
         {% if a.is_active and not a.is_default %}<form method="post" action="/masters/parties/{{ row.id }}/addresses/{{ a.id }}/default">{{ csrf() }}<button class="btn btn-small" type="submit">Make default</button></form>{% endif %}
-        <form method="post" action="/masters/parties/{{ row.id }}/addresses/{{ a.id }}/delete">{{ csrf() }}<button class="btn btn-small btn-quiet" type="submit" data-confirm="Remove the address {{ a.label }}? Orders already saved keep their own copy of it." data-confirm-label="Remove address">Remove</button></form>
+        <form method="post" action="/masters/parties/{{ row.id }}/addresses/{{ a.id }}/delete">{{ csrf() }}<button class="btn btn-small btn-quiet" type="submit" data-confirm="Remove the address {{ a.label }}? Orders already saved keep their own copy of it." data-confirm-label="Remove address" data-hold>Remove</button></form>
       </div>
     </li>
     {% endfor %}
